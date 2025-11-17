@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Target Ranging - Stadiaimetric Ranging System</title>
+    <script>
+      // Shims for libraries expecting Node-like globals in the browser
+      window.global = window.global || window;
+      window.process = window.process || { env: {} };
+      // Some UMD/CJS bundles (e.g., long.js via protobuf) look for `module`
+      window.module = window.module || { exports: {} };
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

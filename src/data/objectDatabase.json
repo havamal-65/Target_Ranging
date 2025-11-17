@@ -1,0 +1,157 @@
+{
+  "person": {
+    "height": 1.7,
+    "width": 0.5,
+    "depth": 0.3,
+    "variations": {
+      "adult_male": { "height": 1.75, "width": 0.5, "depth": 0.3 },
+      "adult_female": { "height": 1.65, "width": 0.45, "depth": 0.28 },
+      "child": { "height": 1.2, "width": 0.35, "depth": 0.25 }
+    }
+  },
+  "car": {
+    "sedan": {
+      "length": 4.5,
+      "width": 1.8,
+      "height": 1.5
+    },
+    "suv": {
+      "length": 4.8,
+      "width": 1.9,
+      "height": 1.75
+    },
+    "truck": {
+      "length": 5.5,
+      "width": 2.0,
+      "height": 1.9
+    },
+    "compact": {
+      "length": 4.0,
+      "width": 1.7,
+      "height": 1.45
+    },
+    "default": {
+      "length": 4.5,
+      "width": 1.8,
+      "height": 1.5
+    }
+  },
+  "bicycle": {
+    "height": 1.0,
+    "width": 1.7,
+    "depth": 0.05
+  },
+  "motorcycle": {
+    "length": 2.1,
+    "width": 0.75,
+    "height": 1.1
+  },
+  "bus": {
+    "length": 12.0,
+    "width": 2.5,
+    "height": 3.0
+  },
+  "truck": {
+    "delivery": {
+      "length": 6.0,
+      "width": 2.0,
+      "height": 2.5
+    },
+    "semi": {
+      "length": 16.5,
+      "width": 2.6,
+      "height": 3.8
+    },
+    "default": {
+      "length": 5.5,
+      "width": 2.0,
+      "height": 1.9
+    }
+  },
+  "dog": {
+    "small": { "height": 0.3, "width": 0.3, "length": 0.4 },
+    "medium": { "height": 0.5, "width": 0.4, "length": 0.7 },
+    "large": { "height": 0.7, "width": 0.5, "length": 1.0 },
+    "default": { "height": 0.5, "width": 0.4, "length": 0.7 }
+  },
+  "cat": {
+    "height": 0.25,
+    "width": 0.2,
+    "length": 0.45
+  },
+  "bird": {
+    "small": { "height": 0.1, "width": 0.15, "length": 0.15 },
+    "medium": { "height": 0.3, "width": 0.4, "length": 0.4 },
+    "large": { "height": 0.5, "width": 0.7, "length": 0.7 },
+    "default": { "height": 0.3, "width": 0.4, "length": 0.4 }
+  },
+  "chair": {
+    "height": 1.0,
+    "width": 0.5,
+    "depth": 0.5
+  },
+  "couch": {
+    "length": 2.0,
+    "width": 0.9,
+    "height": 0.85
+  },
+  "bottle": {
+    "height": 0.3,
+    "width": 0.08,
+    "depth": 0.08
+  },
+  "cup": {
+    "height": 0.12,
+    "width": 0.08,
+    "depth": 0.08
+  },
+  "book": {
+    "height": 0.025,
+    "width": 0.15,
+    "length": 0.22
+  },
+  "laptop": {
+    "height": 0.02,
+    "width": 0.35,
+    "length": 0.25
+  },
+  "cell phone": {
+    "height": 0.008,
+    "width": 0.07,
+    "length": 0.15
+  },
+  "umbrella": {
+    "height": 1.0,
+    "width": 1.0,
+    "depth": 0.02
+  },
+  "backpack": {
+    "height": 0.45,
+    "width": 0.3,
+    "depth": 0.15
+  },
+  "handbag": {
+    "height": 0.25,
+    "width": 0.35,
+    "depth": 0.15
+  },
+  "stop sign": {
+    "small":   { "height": 0.610, "width": 0.610 },
+    "default": { "height": 0.762, "width": 0.762 },
+    "large":   { "height": 0.914, "width": 0.914 }
+  },
+  "fire hydrant": {
+    "default": { "height": 0.70, "width": 0.30 }
+  },
+  "license plate": {
+    "us_standard": { "width": 0.305, "height": 0.152 }
+  },
+  "traffic light": {
+    "module200": { "height": 0.200, "width": 0.200 },
+    "module300": { "height": 0.300, "width": 0.300 }
+  },
+  "curb": {
+    "default": { "height": 0.125, "width": 0.05 }
+  }
+}
+
