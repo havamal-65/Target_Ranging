@@ -143,10 +143,7 @@ export class DistanceCalculatorService {
     const refDistance = this.calculateDistance(refApparentSize, refRealSize, calibration);
     if (!refDistance || refDistance <= 0) return null;
 
-    // Calculate scale factor: meters per pixel at reference distance
-    const scaleFactor = refRealSize / refApparentSize; // meters per pixel
-
-    // For the new object, use the same scale factor
+    // For the new object, estimate distance using pixel ratio
     const newApparentSize = getLargestDimension(selection);
     // We don't know the real size, so we estimate using pixel ratio
     // distance_new = distance_ref * (pix_ref / pix_new)
