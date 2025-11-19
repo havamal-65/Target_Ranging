@@ -166,7 +166,7 @@ export const MediaInput: React.FC<MediaInputProps> = ({
           onChange={handleFileInputChange}
           style={{ display: 'none' }}
         />
-        
+
         <div style={inputActionsStyle}>
           <button
             onClick={() => fileInputRef.current?.click()}

@@ -9,7 +9,7 @@ import type { RangeCardEntry, RangeCard } from '../types';
  * Detects all major objects in a scene and calculates distances/bearings
  */
 export class RangeCardService {
-  constructor() {}
+  constructor() { }
 
   /**
    * Calculate horizontal azimuth (bearing) from center of image
@@ -74,7 +74,7 @@ export class RangeCardService {
 
     // Filter detections
     const filteredDetections = detections.filter((det: any) =>
-      det.score >= minConfidence &&
+      det.confidence >= minConfidence &&
       Math.max(det.bbox.width, det.bbox.height) >= minObjectSize
     );
 
@@ -189,11 +189,11 @@ export class RangeCardService {
     output += `FOV: ${rangeCard.metadata.fov}°\n\n`;
 
     output += 'ID'.padEnd(8) +
-              'OBJECT'.padEnd(20) +
-              'DISTANCE'.padEnd(15) +
-              'AZIMUTH'.padEnd(12) +
-              'ELEV'.padEnd(8) +
-              'CONF\n';
+      'OBJECT'.padEnd(20) +
+      'DISTANCE'.padEnd(15) +
+      'AZIMUTH'.padEnd(12) +
+      'ELEV'.padEnd(8) +
+      'CONF\n';
     output += '─'.repeat(80) + '\n';
 
     rangeCard.entries.forEach((entry, idx) => {
@@ -205,12 +205,7 @@ export class RangeCardService {
         ? `+${entry.azimuth}°`
         : `${entry.azimuth}°`;
 
-      output += `${(idx + 1).toString().padEnd(8)}${
-        entry.objectType.padEnd(20)}${
-        distStr.padEnd(15)}${
-        azimuthStr.padEnd(12)}${
-        entry.elevation.toUpperCase().padEnd(8)}${
-        (entry.confidence * 100).toFixed(0)}%\n`;
+      output += `${(idx + 1).toString().padEnd(8)}${entry.objectType.padEnd(20)}${distStr.padEnd(15)}${azimuthStr.padEnd(12)}${entry.elevation.toUpperCase().padEnd(8)}${(entry.confidence * 100).toFixed(0)}%\n`;
     });
 
     return output;

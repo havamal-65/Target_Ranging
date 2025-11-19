@@ -18,10 +18,12 @@ export class ObjectRecognitionService {
     }
 
     try {
+      console.log('Loading COCO-SSD model...');
       this.model = await cocoSsd.load({
         base: 'mobilenet_v2',
       });
       this.isModelLoaded = true;
+      console.log('COCO-SSD model loaded successfully');
     } catch (error) {
       console.error('Error loading COCO-SSD model:', error);
       throw new Error('Failed to load object recognition model');
@@ -48,37 +50,39 @@ export class ObjectRecognitionService {
     }
 
     try {
-      const predictions = await this.model.detect(image);
+      // Run full image detection
+      const fullImagePromise = this.model.detect(image);
 
       // If a selection is provided, run detection on a high-res crop of that region for better accuracy
+      let cropResults: ObjectDetectionResult[] = [];
       const useCrop = Boolean(selection);
+
       if (useCrop) {
         const cropInfo = this.createCropCanvas(image, selection!);
-        const cropPreds = await this.model.detect(cropInfo.canvas);
-        let cropResults: ObjectDetectionResult[] = cropPreds
-          .filter(pred => pred.score >= confidenceThreshold)
-          .map(pred => ({
-            class: pred.class,
-            confidence: pred.score,
-            bbox: {
-              // Map back to original image coordinates
-              x: pred.bbox[0] / cropInfo.scale + cropInfo.cropX,
-              y: pred.bbox[1] / cropInfo.scale + cropInfo.cropY,
-              width: pred.bbox[2] / cropInfo.scale,
-              height: pred.bbox[3] / cropInfo.scale,
-            },
-          }));
+        // Only run crop detection if the crop is large enough to be useful
+        if (cropInfo.canvas.width >= 32 && cropInfo.canvas.height >= 32) {
+          const cropPreds = await this.model.detect(cropInfo.canvas);
 
-        // Keep only those that overlap the selection bounding rect; fallback to best overall on full image
-        const filtered = this.filterBySelection(cropResults, selection!);
-        if (filtered.length > 0) {
-          return filtered;
+          cropResults = cropPreds
+            .filter(pred => pred.score >= confidenceThreshold)
+            .map(pred => ({
+              class: pred.class,
+              confidence: pred.score,
+              bbox: {
+                // Map back to original image coordinates
+                x: pred.bbox[0] / cropInfo.scale + cropInfo.cropX,
+                y: pred.bbox[1] / cropInfo.scale + cropInfo.cropY,
+                width: pred.bbox[2] / cropInfo.scale,
+                height: pred.bbox[3] / cropInfo.scale,
+              },
+            }));
         }
-        // Fallback: use full-image predictions
       }
 
-      // Full-image path
-      let results: ObjectDetectionResult[] = predictions
+      const predictions = await fullImagePromise;
+
+      // Process full image results
+      const fullResults: ObjectDetectionResult[] = predictions
         .filter(pred => pred.score >= confidenceThreshold)
         .map(pred => ({
           class: pred.class,
@@ -91,15 +95,59 @@ export class ObjectRecognitionService {
           },
         }));
 
+      // Combine results
+      let allResults = [...cropResults, ...fullResults];
+
+      // Filter by selection if provided
       if (selection) {
-        const filtered = this.filterBySelection(results, selection);
-        results = filtered.length > 0 ? filtered : results;
+        allResults = this.filterBySelection(allResults, selection);
       }
-      return results;
+
+      // Deduplicate based on IoU to avoid double counting the same object
+      return this.deduplicateResults(allResults);
+
     } catch (error) {
       console.error('Error detecting objects:', error);
       throw new Error('Failed to detect objects');
     }
+  }
+
+  private deduplicateResults(results: ObjectDetectionResult[]): ObjectDetectionResult[] {
+    const unique: ObjectDetectionResult[] = [];
+
+    for (const res of results) {
+      let isDuplicate = false;
+      for (const existing of unique) {
+        if (existing.class === res.class && this.calculateIoU(existing.bbox, res.bbox) > 0.5) {
+          isDuplicate = true;
+          // Keep the one with higher confidence
+          if (res.confidence > existing.confidence) {
+            existing.confidence = res.confidence;
+            existing.bbox = res.bbox;
+          }
+          break;
+        }
+      }
+      if (!isDuplicate) {
+        unique.push(res);
+      }
+    }
+    return unique;
+  }
+
+  private calculateIoU(bbox1: any, bbox2: any): number {
+    const x1 = Math.max(bbox1.x, bbox2.x);
+    const y1 = Math.max(bbox1.y, bbox2.y);
+    const x2 = Math.min(bbox1.x + bbox1.width, bbox2.x + bbox2.width);
+    const y2 = Math.min(bbox1.y + bbox1.height, bbox2.y + bbox2.height);
+
+    if (x2 < x1 || y2 < y1) return 0;
+
+    const intersection = (x2 - x1) * (y2 - y1);
+    const area1 = bbox1.width * bbox1.height;
+    const area2 = bbox2.width * bbox2.height;
+
+    return intersection / (area1 + area2 - intersection);
   }
 
   /**
@@ -224,4 +272,3 @@ export function getRecognitionService(): ObjectRecognitionService {
   }
   return recognitionInstance;
 }
-
