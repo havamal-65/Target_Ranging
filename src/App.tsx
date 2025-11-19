@@ -3,10 +3,12 @@ import { MediaInput } from './components/MediaInput';
 import { QuadrilateralSelector } from './components/QuadrilateralSelector';
 import { DistanceOverlay } from './components/DistanceOverlay';
 import { CandidatePicker } from './components/CandidatePicker';
+import RangeCardDisplay from './components/RangeCardDisplay';
 import { getRecognitionService } from './services/ObjectRecognition';
 import { getDistanceCalculator } from './services/DistanceCalculator';
 import { getCalibrationService } from './services/CameraCalibration';
-import type { Quadrilateral, RangingResult, ObjectDetectionResult } from './types';
+import { getRangeCardService } from './services/RangeCardService';
+import type { Quadrilateral, RangingResult, ObjectDetectionResult, RangeCard } from './types';
 import { getStandardsService } from './services/StandardsService';
 
 function App() {
@@ -23,6 +25,12 @@ function App() {
   const distanceCalculator = getDistanceCalculator();
   const calibrationService = getCalibrationService();
   const standardsService = getStandardsService();
+  const rangeCardService = getRangeCardService();
+
+  // Mode: 'manual' for traditional single-object ranging, 'auto' for automated range cards
+  const [mode, setMode] = useState<'manual' | 'auto'>('manual');
+  const [rangeCard, setRangeCard] = useState<RangeCard | null>(null);
+  const [isGeneratingRangeCard, setIsGeneratingRangeCard] = useState(false);
 
   const [candidates, setCandidates] = useState<ObjectDetectionResult[]>([]);
   const [lockedClass, setLockedClass] = useState<string | null>(null);
@@ -194,6 +202,69 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
+  // Generate automated range card
+  const generateRangeCard = useCallback(async () => {
+    if (!image) return;
+
+    setIsGeneratingRangeCard(true);
+    setError(null);
+
+    try {
+      const card = await rangeCardService.generateRangeCard(image, {
+        minConfidence: 0.4,
+        minObjectSize: 20,
+        maxObjects: 20,
+        sortBy: 'distance'
+      });
+
+      setRangeCard(card);
+    } catch (err) {
+      console.error('Error generating range card:', err);
+      setError(err instanceof Error ? err.message : 'An error occurred while generating the range card.');
+    } finally {
+      setIsGeneratingRangeCard(false);
+    }
+  }, [image, rangeCardService]);
+
+  // Export range card in different formats
+  const handleRangeCardExport = useCallback((format: 'json' | 'text' | 'image') => {
+    if (!rangeCard) return;
+
+    if (format === 'json') {
+      const dataStr = rangeCardService.exportToJSON(rangeCard);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `range-card-${Date.now()}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } else if (format === 'text') {
+      const textData = rangeCardService.exportToText(rangeCard);
+      const dataBlob = new Blob([textData], { type: 'text/plain' });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `range-card-${Date.now()}.txt`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+  }, [rangeCard, rangeCardService]);
+
+  // Handle mode switching
+  const handleModeChange = useCallback((newMode: 'manual' | 'auto') => {
+    setMode(newMode);
+    setRangeCard(null);
+    setSelection(null);
+    setObjectId(null);
+    setDistance(null);
+    setConfidence(null);
+    setError(null);
+    setCandidates([]);
+    setLockedClass(null);
+    setLockedPreset(undefined);
+  }, []);
+
   return (
     <div
       style={{
@@ -207,8 +278,54 @@ function App() {
           Target Ranging Application
         </h1>
         <p style={{ fontSize: '1.1rem', opacity: 0.9, margin: 0 }}>
-          Stadiaimetric Ranging System
+          Stadiametric Ranging System
         </p>
+
+        {/* Mode Toggle */}
+        {image && (
+          <div style={{
+            marginTop: '20px',
+            display: 'flex',
+            gap: '10px',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}>
+            <button
+              onClick={() => handleModeChange('manual')}
+              style={{
+                padding: '10px 20px',
+                backgroundColor: mode === 'manual' ? '#ffffff' : 'rgba(255, 255, 255, 0.3)',
+                color: mode === 'manual' ? '#667eea' : '#ffffff',
+                border: '2px solid white',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                transition: 'all 0.3s',
+                textShadow: mode === 'manual' ? 'none' : '1px 1px 2px rgba(0, 0, 0, 0.3)'
+              }}
+            >
+              Manual Mode
+            </button>
+            <button
+              onClick={() => handleModeChange('auto')}
+              style={{
+                padding: '10px 20px',
+                backgroundColor: mode === 'auto' ? '#ffffff' : 'rgba(255, 255, 255, 0.3)',
+                color: mode === 'auto' ? '#667eea' : '#ffffff',
+                border: '2px solid white',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                transition: 'all 0.3s',
+                textShadow: mode === 'auto' ? 'none' : '1px 1px 2px rgba(0, 0, 0, 0.3)'
+              }}
+            >
+              Auto Range Card
+            </button>
+          </div>
+        )}
       </header>
 
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
@@ -216,7 +333,7 @@ function App() {
           <MediaInput onImageLoad={handleImageLoad} onError={handleError} />
         )}
 
-        {image && (
+        {image && mode === 'manual' && (
           <div
             ref={containerRef}
             style={{
@@ -458,6 +575,99 @@ function App() {
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = '#4CAF50';
+                }}
+              >
+                Load New Image
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Auto Range Card Mode */}
+        {image && mode === 'auto' && (
+          <div
+            style={{
+              background: 'white',
+              borderRadius: '8px',
+              padding: '20px',
+              boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+            }}
+          >
+            <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+              <img
+                src={image.src}
+                alt="Loaded scene"
+                style={{
+                  maxWidth: '100%',
+                  height: 'auto',
+                  borderRadius: '4px',
+                  border: '2px solid #ddd'
+                }}
+              />
+            </div>
+
+            {!rangeCard && (
+              <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                <button
+                  onClick={generateRangeCard}
+                  disabled={isGeneratingRangeCard}
+                  style={{
+                    padding: '12px 24px',
+                    backgroundColor: isGeneratingRangeCard ? '#6c757d' : '#007bff',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: isGeneratingRangeCard ? 'not-allowed' : 'pointer',
+                    fontSize: '16px',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  {isGeneratingRangeCard ? 'Generating Range Card...' : 'Generate Range Card'}
+                </button>
+                <p style={{ marginTop: '10px', color: '#666', fontSize: '14px' }}>
+                  Automatically detect all objects and calculate distances
+                </p>
+              </div>
+            )}
+
+            {error && (
+              <div
+                style={{
+                  backgroundColor: '#ffebee',
+                  color: '#c62828',
+                  padding: '12px',
+                  borderRadius: '4px',
+                  margin: '10px 0',
+                  borderLeft: '4px solid #c62828',
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {rangeCard && (
+              <RangeCardDisplay
+                rangeCard={rangeCard}
+                image={image}
+                onExport={handleRangeCardExport}
+              />
+            )}
+
+            <div style={{ marginTop: '20px', textAlign: 'center' }}>
+              <button
+                onClick={() => {
+                  setImage(null);
+                  setRangeCard(null);
+                  setError(null);
+                }}
+                style={{
+                  padding: '10px 20px',
+                  backgroundColor: '#4CAF50',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontSize: '14px',
                 }}
               >
                 Load New Image

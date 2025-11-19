@@ -56,3 +56,36 @@ export interface PresetInfo {
   dims: { width?: number; height?: number; length?: number; depth?: number };
 }
 
+export interface RangeCardEntry {
+  id: string;
+  objectType: string;
+  confidence: number;
+  distance: number | null; // in meters, null if unknown
+  azimuth: number; // horizontal angle from center (-FOV/2 to +FOV/2)
+  elevation: 'top' | 'middle' | 'bottom';
+  boundingBox: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  apparentSize: number; // largest dimension in pixels
+  estimationMethod: 'database' | 'estimated' | 'unknown';
+  center: Point;
+}
+
+export interface RangeCard {
+  timestamp: string;
+  imageWidth: number;
+  imageHeight: number;
+  totalObjects: number;
+  entries: RangeCardEntry[];
+  metadata: {
+    fov: number;
+    minConfidence: number;
+    sortBy: 'distance' | 'confidence' | 'size';
+  };
+}
+
+export type DetectionResult = ObjectDetectionResult;
+
